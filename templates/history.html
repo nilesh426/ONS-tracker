@@ -1,0 +1,93 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Jap History - Jap Tracker</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="history-page">
+
+    
+    <header class="dashboard-header">
+
+        <h2><span class="om-symbol">ॐ</span> Namah Shivay Jap Tracker</h2>
+
+        <a href="{{ url_for('dashboard') }}" class="logout-btn">
+            Dashboard
+        </a>
+
+    </header>
+
+
+    
+    <main class="history-container">
+
+        <h1>Jap History</h1>
+
+        <p class="history-subtitle">
+            Check your previous Jap records by selecting a date.
+        </p>
+
+
+        
+        <section class="history-search-card">
+
+            <form action="{{ url_for('history') }}" method="GET">
+
+                <label for="jap-date">Select Date:</label>
+
+                <input
+                    type="date"
+                    id="jap-date"
+                    name="date"
+                    value="{{ selected_date }}"
+                    required
+                >
+
+                <button type="submit">Search</button>
+
+            </form>
+
+        </section>
+
+
+        
+        <section class="history-result-card">
+
+            <h2>Jap Count on {{ selected_date }}</h2>
+
+            {% if record_found %}
+
+                <p class="history-count">{{ jap_count }}</p>
+
+                <p class="history-success">
+                    Om Namah Shivay Jap completed.
+                </p>
+
+            {% else %}
+
+                <p class="no-record-message">
+                    No Jap records found for this date.
+                </p>
+
+            {% endif %}
+
+        </section>
+
+
+        
+        <div class="back-dashboard">
+
+            <a href="{{ url_for('dashboard') }}">
+                ← Back to Dashboard
+            </a>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

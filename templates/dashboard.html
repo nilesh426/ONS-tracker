@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Jap Tracker - Dashboard</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+
+  <body class="dashboard-page">
+    <header class="dashboard-header">
+      <h2><span class="om-symbol">ॐ</span> Namah Shivay Jap Tracker</h2>
+
+      <a href="{{ url_for('logout') }}" class="logout-btn"> Logout </a>
+    </header>
+
+    
+    <main class="dashboard-container">
+      <h1><span class="om-symbol">ॐ</span> Om Namah Shivay</h1>
+
+      <h2 class="welcome-text">Welcome, {{ name }}!</h2>
+
+      
+      <div class="stats-container">
+        <div class="stat-card">
+          <h3>Today's Jap Count</h3>
+
+          <p class="stat-number">{{ today_count }}</p>
+        </div>
+
+        <div class="stat-card">
+          <h3>Total Jap Count</h3>
+
+          <p class="stat-number">{{ total_count }}</p>
+        </div>
+      </div>
+
+      
+      <section class="jap-entry-card">
+        <h2>Enter Today's Jap Count</h2>
+
+        <form action="{{ url_for('save_jap') }}" method="POST">
+          <input
+            type="number"
+            name="jap_count"
+            placeholder="Enter your Jap count"
+            min="1"
+            required
+          />
+
+          <button type="submit">Save Jap Count</button>
+        </form>
+
+        
+        {% with messages = get_flashed_messages() %} {% for message in messages
+        %}
+        <p class="success-message">{{ message }}</p>
+        {% endfor %} {% endwith %}
+      </section>
+
+      <section class="jap-entry-card">
+        <h2>Edit Today's Jap Count</h2>
+
+        <form action="{{ url_for('edit_today_jap') }}" method="POST">
+          <input
+            type="number"
+            name="jap_count"
+            value="{{ today_count }}"
+            min="1"
+            placeholder="Enter corrected total"
+            required
+          />
+
+          <button type="submit">Update Today's Count</button>
+        </form>
+
+        
+      </section>
+
+      
+      <section class="history-section">
+        <h2>Jap History</h2>
+
+        <a href="{{ url_for('history') }}" class="history-btn"> Check Previous Jap Records </a>
+      </section>
+    </main>
+  </body>
+</html>
