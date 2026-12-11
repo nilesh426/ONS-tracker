@@ -1,5 +1,6 @@
 import os
-import resend
+import smtplib
+from email.message import EmailMessage
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -22,28 +23,34 @@ def get_reset_serializer():
 
 
 
+
 def send_reset_email(recipient, reset_url):
 
-    resend.api_key = os.environ.get("RESEND_API_KEY")
+    email = EmailMessage()
 
-    if not resend.api_key:
-        raise RuntimeError("Resend API key is not configured.")
+    email["Subject"] = "Reset your Om Namah Shivay Jap Tracker password"
+    email["From"] = os.environ.get("MAIL_USERNAME")
+    email["To"] = recipient
 
-    message = {
-        "from": "Jap Tracker <onboarding@resend.dev>",
-        "to": [recipient],
-        "subject": "Reset your Om Namah Shivay Jap Tracker password",
-        "text": (
-            "We received a request to reset your Jap Tracker password.\n\n"
-            "Open this link to choose a new password (valid for 15 minutes):\n\n"
-            f"{reset_url}\n\n"
-            "If you did not request this, you can ignore this email."
-        )
-    }
+    email.set_content(
+        "We received a request to reset your Jap Tracker password.\n\n"
+        "Open this link to choose a new password (valid for 15 minutes):\n\n"
+        f"{reset_url}\n\n"
+        "If you did not request this, you can ignore this email."
+    )
 
-    result = resend.Emails.send(message)
+    mail_username = os.environ.get("MAIL_USERNAME")
+    mail_password = os.environ.get("MAIL_PASSWORD")
 
-    app.logger.info("Password reset email sent. Response: %s", result)
+    if not mail_username or not mail_password:
+        raise RuntimeError("Gmail SMTP credentials are not configured.")
+
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+        server.login(mail_username, mail_password)
+        server.send_message(email)
+
+    app.logger.info("Password reset email sent to %s", recipient)
+
 
 
 # Home page
