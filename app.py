@@ -1,6 +1,5 @@
 import os
-import smtplib
-from email.message import EmailMessage
+import resend
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -22,31 +21,30 @@ def get_reset_serializer():
     return URLSafeTimedSerializer(app.secret_key)
 
 
+
 def send_reset_email(recipient, reset_url):
-    mail_server = os.environ.get("MAIL_SERVER", "smtp.gmail.com")
-    mail_port = int(os.environ.get("MAIL_PORT", "587"))
-    mail_username = os.environ.get("MAIL_USERNAME")
-    mail_password = os.environ.get("MAIL_PASSWORD")
-    sender = os.environ.get("MAIL_DEFAULT_SENDER") or mail_username
 
-    if not all([mail_username, mail_password, sender]):
-        raise RuntimeError("Email settings are not configured.")
+    resend.api_key = os.environ.get("RESEND_API_KEY")
 
-    message = EmailMessage()
-    message["Subject"] = "Reset your Om Namah Shivay Jap Tracker password"
-    message["From"] = sender
-    message["To"] = recipient
-    message.set_content(
-    "We received a request to reset your Jap Tracker password.\n\n"
-    "Open this link to choose a new password (valid for 15 minutes):\n\n"
-    f"{reset_url}\n\n"
-    "If you did not request this, you can ignore this email."
-)
+    if not resend.api_key:
+        raise RuntimeError("Resend API key is not configured.")
 
-    with smtplib.SMTP(mail_server, mail_port, timeout=20) as server:
-        server.starttls()
-        server.login(mail_username, mail_password)
-        server.send_message(message)
+    message = {
+        "from": "Jap Tracker <onboarding@resend.dev>",
+        "to": [recipient],
+        "subject": "Reset your Om Namah Shivay Jap Tracker password",
+        "text": (
+            "We received a request to reset your Jap Tracker password.\n\n"
+            "Open this link to choose a new password (valid for 15 minutes):\n\n"
+            f"{reset_url}\n\n"
+            "If you did not request this, you can ignore this email."
+        )
+    }
+
+    result = resend.Emails.send(message)
+
+    app.logger.info("Password reset email sent. Response: %s", result)
+
 
 # Home page
 @app.route("/")
