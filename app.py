@@ -1,4 +1,7 @@
 import os
+import smtplib
+from email.message import EmailMessage
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from werkzeug.security import generate_password_hash, check_password_hash
 from mysql.connector import IntegrityError
@@ -13,6 +16,37 @@ app.secret_key = os.environ.get(
     "SECRET_KEY",
     "local-development-key-change-before-deployment"
 )
+
+
+def get_reset_serializer():
+    return URLSafeTimedSerializer(app.secret_key)
+
+
+def send_reset_email(recipient, reset_url):
+    mail_server = os.environ.get("MAIL_SERVER", "smtp.gmail.com")
+    mail_port = int(os.environ.get("MAIL_PORT", "587"))
+    mail_username = os.environ.get("MAIL_USERNAME")
+    mail_password = os.environ.get("MAIL_PASSWORD")
+    sender = os.environ.get("MAIL_DEFAULT_SENDER") or mail_username
+
+    if not all([mail_username, mail_password, sender]):
+        raise RuntimeError("Email settings are not configured.")
+
+    message = EmailMessage()
+    message["Subject"] = "Reset your Om Namah Shivay Jap Tracker password"
+    message["From"] = sender
+    message["To"] = recipient
+    message.set_content(
+    "We received a request to reset your Jap Tracker password.\n\n"
+    "Open this link to choose a new password (valid for 15 minutes):\n\n"
+    f"{reset_url}\n\n"
+    "If you did not request this, you can ignore this email."
+)
+
+    with smtplib.SMTP(mail_server, mail_port, timeout=20) as server:
+        server.starttls()
+        server.login(mail_username, mail_password)
+        server.send_message(message)
 
 # Home page
 @app.route("/")
@@ -100,6 +134,102 @@ def login():
         flash("Invalid email or password.")
 
     return render_template("login.html")
+
+
+# Forgot Password - request a secure reset link
+@app.route("/forgot_password", methods=["GET", "POST"])
+def forgot_password():
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+
+        if not email:
+            flash("Please enter your registered email address.")
+            return redirect(url_for("forgot_password"))
+
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
+        try:
+            cursor.execute(
+                "SELECT email FROM users WHERE email = %s",
+                (email,)
+            )
+            user = cursor.fetchone()
+        finally:
+            cursor.close()
+            connection.close()
+
+        # Use the same response whether the email exists or not.
+        if user:
+            token = get_reset_serializer().dumps(email, salt="password-reset")
+            reset_url = url_for("reset_password", token=token, _external=True)
+
+            try:
+                send_reset_email(email, reset_url)
+            except Exception:
+                app.logger.exception("Could not send password reset email.")
+                flash("We could not send the reset email right now. Please try again later.")
+                return redirect(url_for("forgot_password"))
+
+        flash("If that email is registered, a password reset link has been sent. Please check your inbox.")
+        return redirect(url_for("login"))
+
+    return render_template("forgot_password.html")
+
+
+# Reset Password - link expires after 15 minutes
+@app.route("/reset_password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+
+    try:
+        email = get_reset_serializer().loads(
+            token,
+            salt="password-reset",
+            max_age=900
+        )
+    except SignatureExpired:
+        flash("This password reset link has expired. Please request a new one.")
+        return redirect(url_for("forgot_password"))
+    except BadSignature:
+        flash("This password reset link is invalid. Please request a new one.")
+        return redirect(url_for("forgot_password"))
+
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        if len(password) < 6:
+            flash("Password must contain at least 6 characters.")
+            return render_template("reset_password.html", token=token)
+
+        if password != confirm_password:
+            flash("Passwords do not match.")
+            return render_template("reset_password.html", token=token)
+
+        hashed_password = generate_password_hash(password)
+
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
+        try:
+            cursor.execute(
+                "UPDATE users SET password = %s WHERE email = %s",
+                (hashed_password, email)
+            )
+            connection.commit()
+
+            if cursor.rowcount == 0:
+                flash("Unable to reset password. Please request a new link.")
+                return redirect(url_for("forgot_password"))
+        finally:
+            cursor.close()
+            connection.close()
+
+        flash("Your password has been reset successfully. Please login.")
+        return redirect(url_for("login"))
+
+    return render_template("reset_password.html", token=token)
 
 
 # Dashboard
