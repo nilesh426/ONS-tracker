@@ -485,3 +485,64 @@ hr {
     color: white;
     text-decoration: none;
 }
+
+
+
+@media screen and (max-width: 600px) {
+
+    body {
+        padding: 12px;
+        font-size: 16px;
+    }
+
+    .auth-page {
+        min-height: 100vh;
+        padding: 20px 12px;
+        align-items: center;
+    }
+
+    .auth-container {
+        width: 100%;
+        max-width: 100%;
+        padding: 28px 22px;
+        border-radius: 12px;
+    }
+
+    .auth-container h2 {
+        font-size: 22px;
+        line-height: 1.4;
+        margin-bottom: 20px;
+    }
+
+    .auth-container h3 {
+        font-size: 18px;
+    }
+
+    .auth-container input {
+        width: 100%;
+        min-height: 48px;
+        font-size: 16px;
+        padding: 13px;
+    }
+
+    .auth-container button {
+        min-height: 48px;
+        font-size: 16px;
+    }
+
+    .auth-container > p {
+        font-size: 15px;
+        margin-top: 18px;
+    }
+
+    .dashboard-container,
+    .history-container {
+        width: 100%;
+        padding: 12px;
+    }
+
+    .stat-number {
+        font-size: 32px;
+    }
+
+}
